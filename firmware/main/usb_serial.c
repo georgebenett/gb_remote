@@ -93,9 +93,7 @@ static void handle_cmd_set_battery_cells(const binary_packet_t *packet);
 static void handle_cmd_start_streaming(const binary_packet_t *packet);
 static void handle_cmd_stop_streaming(const binary_packet_t *packet);
 static void handle_cmd_set_stream_rate(const binary_packet_t *packet);
-static void handle_cmd_increase_ble_trim(const binary_packet_t *packet);
-static void handle_cmd_decrease_ble_trim(const binary_packet_t *packet);
-static void handle_cmd_get_ble_trim(const binary_packet_t *packet);
+static void handle_cmd_ble_trim(const binary_packet_t *packet);
 static void handle_cmd_check_coredump(const binary_packet_t *packet);
 static void handle_cmd_get_coredump(const binary_packet_t *packet);
 static void handle_cmd_boot_full_mode(const binary_packet_t *packet);
@@ -455,13 +453,9 @@ static void usb_serial_process_packet(const binary_packet_t *packet) {
     handle_cmd_set_stream_rate(packet);
     break;
   case CMD_INCREASE_BLE_TRIM:
-    handle_cmd_increase_ble_trim(packet);
-    break;
   case CMD_DECREASE_BLE_TRIM:
-    handle_cmd_decrease_ble_trim(packet);
-    break;
   case CMD_GET_BLE_TRIM:
-    handle_cmd_get_ble_trim(packet);
+    handle_cmd_ble_trim(packet);
     break;
   case CMD_CHECK_COREDUMP:
     handle_cmd_check_coredump(packet);
@@ -560,11 +554,7 @@ static void handle_cmd_get_config(const binary_packet_t *packet) {
   }
   idx += put_u32(&payload[idx], (uint32_t)speed);
 
-  // BLE trim offset (1 byte, signed)
-  int8_t trim_offset = throttle_get_trim();
-  payload[idx++] =
-      (uint8_t)trim_offset; // Cast to uint8_t for transmission (will be
-                            // interpreted as int8_t on receive)
+  payload[idx++] = 0; // trim, kept so the offsets after it do not move
 
   // Haptic intensity (1 byte, 0-100%)
   payload[idx++] = viber_get_intensity();
@@ -625,7 +615,7 @@ static void handle_cmd_get_all(const binary_packet_t *packet) {
           ble_is_connected() ? (uint32_t)settings_speed(c, ble_get_erpm()) : 0);
   put_tlv(payload, &idx, ALL_TAG_SPEED, v, 4);
 
-  v[0] = (uint8_t)throttle_get_trim();
+  v[0] = 0; // no trim, see handle_cmd_ble_trim
   put_tlv(payload, &idx, ALL_TAG_BLE_TRIM, v, 1);
 
   v[0] = viber_get_intensity();
@@ -1138,34 +1128,15 @@ void usb_serial_send_stream_data(void) {
   usb_serial_send_response(RSP_STREAM_DATA, payload, idx);
 }
 
-static void handle_cmd_increase_ble_trim(const binary_packet_t *packet) {
-  esp_err_t err = throttle_step_trim(1);
-  if (err == ESP_OK) {
-    usb_serial_send_ack(CMD_INCREASE_BLE_TRIM, ERR_OK);
-  } else if (err == ESP_ERR_INVALID_ARG) {
-    usb_serial_send_ack(CMD_INCREASE_BLE_TRIM, ERR_OUT_OF_RANGE);
-  } else {
-    usb_serial_send_ack(CMD_INCREASE_BLE_TRIM, ERR_SAVE_FAILED);
+/* Trim is gone: receivers take direct current commands, so anything but an
+ * exact neutral at rest would drive or brake the board. Reads report 0. */
+static void handle_cmd_ble_trim(const binary_packet_t *packet) {
+  if (packet->cmd_id != CMD_GET_BLE_TRIM) {
+    usb_serial_send_ack(packet->cmd_id, ERR_NOT_SUPPORTED);
+    return;
   }
-}
-
-static void handle_cmd_decrease_ble_trim(const binary_packet_t *packet) {
-  esp_err_t err = throttle_step_trim(-1);
-  if (err == ESP_OK) {
-    usb_serial_send_ack(CMD_DECREASE_BLE_TRIM, ERR_OK);
-  } else if (err == ESP_ERR_INVALID_ARG) {
-    usb_serial_send_ack(CMD_DECREASE_BLE_TRIM, ERR_OUT_OF_RANGE);
-  } else {
-    usb_serial_send_ack(CMD_DECREASE_BLE_TRIM, ERR_SAVE_FAILED);
-  }
-}
-
-static void handle_cmd_get_ble_trim(const binary_packet_t *packet) {
-  int8_t trim_offset = throttle_get_trim();
-  uint8_t payload[1];
-  payload[0] = (uint8_t)trim_offset; // Cast to uint8_t for transmission
-                                     // (interpret as int8_t on receive)
-  usb_serial_send_response(RSP_BLE_TRIM, payload, 1);
+  uint8_t payload[1] = {0};
+  usb_serial_send_response(RSP_BLE_TRIM, payload, sizeof(payload));
 }
 
 static void handle_cmd_check_coredump(const binary_packet_t *packet) {

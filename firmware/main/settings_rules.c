@@ -45,8 +45,6 @@ void settings_sanitize(settings_t *s) {
     s->backlight_pct = d->backlight_pct;
   if (s->haptic_pct > 100)
     s->haptic_pct = d->haptic_pct;
-  if (s->ble_trim < -127)
-    s->ble_trim = -127;
 }
 
 int32_t settings_speed(const settings_t *s, int32_t erpm) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.10
+
+Bundles receiver v3.0.9.
+
+Safety
+- Throttle/brake trim is removed and a saved one is ignored: the receiver coasts only on exactly neutral, so any trim made the board drive or brake with the throttle released. USB trim commands answer `NOT_SUPPORTED`, reads report 0.
+
 ## 3.0.9
 
 Bundles receiver v3.0.9.

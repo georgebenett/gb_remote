@@ -102,7 +102,7 @@ The remote communicates with the configuration tool via a binary protocol over U
 
 - **Packet-based**: Binary protocol with CRC-16-CCITT error checking
 - **Real-time Streaming**: Configurable data streaming (1-100 Hz) for monitoring and debugging
-- **Commands**: Firmware version, configuration management, calibration, odometer control, BLE trim adjustment
+- **Commands**: Firmware version, configuration management, calibration, odometer control
 - **Documentation**: See [`firmware/docs/USB_SERIAL_PROTOCOL.md`](firmware/docs/USB_SERIAL_PROTOCOL.md) for complete protocol specification
 
 
@@ -149,7 +149,6 @@ The configuration tool provides a comprehensive web-based interface for setting 
 - **Throttle Calibration**: Calibrate throttle and brake inputs with guided calibration process
 - **Speed Unit Toggle**: Switch between km/h and mph display units
 - **Backlight Control**: Adjustable display brightness (0-100%)
-- **BLE Trim Adjustment**: Fine-tune BLE output offset for precise throttle control
 - **Odometer Management**: Reset trip distance counter
 - **Real-time Data Streaming**: Monitor live telemetry data at configurable rates (1-100 Hz)
 - **Status Monitoring**: Real-time device status and logs

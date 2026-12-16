@@ -37,8 +37,8 @@ from `error_code_t` (`0x00` OK). Commands marked *full* answer
 | 0x10 | START_STREAMING *full* | – | 0x90 frames, see below |
 | 0x11 | STOP_STREAMING *full* | – | ACK |
 | 0x12 | SET_STREAM_RATE *full* | Hz u16, 1–100 | ACK |
-| 0x13 / 0x14 | INCREASE / DECREASE_BLE_TRIM *full* | – | ACK (`OUT_OF_RANGE` at ±127) |
-| 0x15 | GET_BLE_TRIM *full* | – | 0x85: trim i8 |
+| 0x13 / 0x14 | INCREASE / DECREASE_BLE_TRIM *full* | – | removed, ACK `NOT_SUPPORTED` |
+| 0x15 | GET_BLE_TRIM *full* | – | 0x85: trim i8, always 0 |
 | 0x16 | CHECK_COREDUMP | – | 0x86: exists, size u32 |
 | 0x17 | GET_COREDUMP | chunk offset u16 | 0x87 chunk |
 | 0x1E | BOOT_FULL_MODE | – | ACK, leaves the charging screen |

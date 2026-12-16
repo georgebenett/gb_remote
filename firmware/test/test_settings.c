@@ -35,7 +35,6 @@ static void test_garbage_falls_back(void) {
   assert(s.battery_cells == 0);
   assert(s.backlight_pct == SETTINGS_BACKLIGHT_DEFAULT);
   assert(s.haptic_pct == SETTINGS_HAPTIC_DEFAULT);
-  assert(s.ble_trim >= -127);
 }
 
 static void test_speed_limit_legacy_and_range(void) {

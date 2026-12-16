@@ -1120,7 +1120,7 @@ static void adc_send_task(void *pvParameters) {
         // and while a receiver takes a firmware update.
         uint8_t out_value =
             (now_ms - link->connect_ms < NEUTRAL_HOLD_MS || rx_ota_active())
-                ? cmd.neutral
+                ? VESC_NEUTRAL_VALUE
                 : cmd.value;
         data_buffer[0] = out_value;
         data_buffer[1] = 0;

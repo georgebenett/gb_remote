@@ -49,7 +49,6 @@ static const field_t pref_fields[] = {
     {"lcd_cfg", "backlight", F_U8, S(backlight_pct)},
     {"haptic_cfg", "intensity", F_U8, S(haptic_pct)},
     {"aux_cfg", "aux_state", F_BOOL, S(aux_on)},
-    {"ble_cfg", "trim_offset", F_I8, S(ble_trim)},
     {"snake", "high_score", F_U16, S(snake_high_score)},
 };
 

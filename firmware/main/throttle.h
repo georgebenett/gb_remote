@@ -54,8 +54,7 @@ bool throttle_should_use_neutral(void);
 
 /** What the radio sends this sample. */
 typedef struct {
-  uint8_t value;   // oriented, curved, trimmed, ramped, low-battery clamped
-  uint8_t neutral; // a centred lever after trim: the post-connect hold value
+  uint8_t value; // oriented, curved, ramped, low-battery clamped
   int32_t throttle_raw, brake_raw; // last ADC averages, -1 = read error
   bool low_battery;
 } throttle_cmd_t;
@@ -64,10 +63,6 @@ typedef struct {
  *  then wakes the sender (ble_notify_throttle_sample). */
 void throttle_get_command(throttle_cmd_t *out);
 
-/** Output trim, -127..127, saved in settings. */
-int8_t throttle_get_trim(void);
-/** Step the trim by +-1. ESP_ERR_INVALID_ARG at the limit. */
-esp_err_t throttle_step_trim(int delta);
 /** LITE: flip the lever direction (live, not only at boot). */
 void throttle_set_invert(bool inverted);
 

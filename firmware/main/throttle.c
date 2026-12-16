@@ -32,11 +32,9 @@ static uint32_t latest_adc_value = VESC_NEUTRAL_VALUE;
 static int8_t curve_acc = 0;
 static int8_t curve_brake = 0;
 static uint8_t curve_mode = THROTTLE_CURVE_EXPO;
-static atomic_int trim_offset;
 static atomic_bool invert_throttle;
 static atomic_int last_throttle_raw = -1, last_brake_raw = -1;
-static throttle_cmd_t last_cmd = {.value = VESC_NEUTRAL_VALUE,
-                                  .neutral = VESC_NEUTRAL_VALUE};
+static throttle_cmd_t last_cmd = {.value = VESC_NEUTRAL_VALUE};
 static portMUX_TYPE cmd_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool adc_initialized = false;
 static int error_count = 0;
@@ -116,7 +114,6 @@ esp_err_t adc_init(void) {
   {
     settings_t cfg;
     settings_get(&cfg);
-    trim_offset = cfg.ble_trim;
     invert_throttle = cfg.invert_throttle;
     throttle_set_curve(cfg.throttle_curve_acc, cfg.throttle_curve_brake,
                        cfg.throttle_curve_mode);
@@ -581,31 +578,30 @@ void throttle_set_curve(int8_t acc, int8_t brake, uint8_t mode) {
 static void update_command(void) {
   static bool low_batt_logged = false;
   uint8_t v = adc_get_latest_value();
-  int8_t trim = trim_offset;
 #ifdef CONFIG_TARGET_LITE
   if (throttle_should_use_neutral()) {
     v = VESC_NEUTRAL_VALUE;
   }
   /* Invert before the curve so the accel curve shapes the rider's accelerate
-   * direction; the trim flips with it. */
+   * direction. */
   if (invert_throttle) {
     v = 255 - v;
-    trim = -trim;
   }
 #endif
   throttle_cmd_t c = {
-      .neutral = throttle_apply_trim(VESC_NEUTRAL_VALUE, trim),
       .throttle_raw = last_throttle_raw,
       .brake_raw = last_brake_raw,
       .low_battery = battery_is_low_voltage(),
   };
+  /* Trim is always 0: the receiver coasts only on exactly neutral, so any
+   * other rest value would drive or brake the board. */
   c.value = throttle_apply_ramp(
       throttle_apply_trim(
-          throttle_apply_curve(v, curve_acc, curve_brake, curve_mode), trim),
-      c.neutral);
+          throttle_apply_curve(v, curve_acc, curve_brake, curve_mode), 0),
+      VESC_NEUTRAL_VALUE);
   // Last, so nothing after it can undo it: low battery keeps the brake only.
   if (c.low_battery) {
-    c.value = throttle_brake_only(c.value, c.neutral);
+    c.value = throttle_brake_only(c.value, VESC_NEUTRAL_VALUE);
   }
   if (c.low_battery != low_batt_logged) {
     low_batt_logged = c.low_battery;
@@ -622,21 +618,6 @@ void throttle_get_command(throttle_cmd_t *out) {
   taskENTER_CRITICAL(&cmd_lock);
   *out = last_cmd;
   taskEXIT_CRITICAL(&cmd_lock);
-}
-
-int8_t throttle_get_trim(void) { return trim_offset; }
-
-esp_err_t throttle_step_trim(int delta) {
-  int next = trim_offset + delta;
-  if (next < -127 || next > 127) {
-    return ESP_ERR_INVALID_ARG;
-  }
-  trim_offset = next;
-  settings_t cfg;
-  settings_get(&cfg);
-  cfg.ble_trim = (int8_t)next;
-  ESP_LOGI(TAG, "Trim offset: %d", next);
-  return settings_set(&cfg);
 }
 
 void throttle_set_invert(bool inverted) {

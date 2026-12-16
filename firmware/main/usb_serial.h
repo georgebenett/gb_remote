@@ -40,9 +40,9 @@ typedef enum {
   CMD_START_STREAMING = 0x10,      // Start real-time data streaming
   CMD_STOP_STREAMING = 0x11,       // Stop real-time data streaming
   CMD_SET_STREAM_RATE = 0x12,      // Set streaming rate in Hz (payload: uint16)
-  CMD_INCREASE_BLE_TRIM = 0x13,    // Increase BLE output trim offset by 1
-  CMD_DECREASE_BLE_TRIM = 0x14,    // Decrease BLE output trim offset by 1
-  CMD_GET_BLE_TRIM = 0x15,         // Get current BLE trim offset value
+  CMD_INCREASE_BLE_TRIM = 0x13,    // Removed: answers ERR_NOT_SUPPORTED
+  CMD_DECREASE_BLE_TRIM = 0x14,    // Removed: answers ERR_NOT_SUPPORTED
+  CMD_GET_BLE_TRIM = 0x15,         // Always 0
   CMD_CHECK_COREDUMP = 0x16,       // Check if coredump exists
   CMD_GET_COREDUMP = 0x17,   // Get coredump data (payload: chunk_offset uint16)
   CMD_BOOT_FULL_MODE = 0x1E, // Boot into full mode from charging screen
@@ -98,7 +98,7 @@ typedef enum {
 #define ALL_TAG_BACKLIGHT 0x02 // 1: percent
 #define ALL_TAG_MOTOR 0x03     // 5: poles, gear ratio x1000 u16, wheel mm u16
 #define ALL_TAG_SPEED 0x04     // 4: current speed, i32
-#define ALL_TAG_BLE_TRIM 0x05  // 1: i8
+#define ALL_TAG_BLE_TRIM 0x05  // 1: i8, always 0
 #define ALL_TAG_HAPTIC 0x06    // 1: percent
 #define ALL_TAG_BATTERY 0x07   // 2: series cells (0 unset), cell type
 #define ALL_TAG_CALIBRATION                                                    \
