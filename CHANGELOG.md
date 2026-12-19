@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.13
+
+Bundles receiver v3.0.13.
+
+Changes
+- New GB Engineering logo on the boot screen.
+- Receiver: finds a BMS that was asleep at power-on, in either wiring order, and reports exact cell voltages.
+
 ## 3.0.10
 
 Bundles receiver v3.0.9.
