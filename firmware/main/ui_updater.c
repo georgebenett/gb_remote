@@ -976,11 +976,15 @@ void ui_start_update_tasks(void) {
   give_lvgl_mutex();
 }
 
-void ui_hide_throttle_not_calibrated_text(void) {
+void ui_sync_throttle_warning(void) {
   if (home_ui.throttle_warning == NULL)
     return;
   if (xSemaphoreTake(lvgl_mutex, pdMS_TO_TICKS(100)) == pdTRUE) {
-    lv_obj_add_flag(home_ui.throttle_warning, LV_OBJ_FLAG_HIDDEN);
+    if (throttle_is_calibrated()) {
+      lv_obj_add_flag(home_ui.throttle_warning, LV_OBJ_FLAG_HIDDEN);
+    } else {
+      lv_obj_clear_flag(home_ui.throttle_warning, LV_OBJ_FLAG_HIDDEN);
+    }
     xSemaphoreGive(lvgl_mutex);
   }
 }

@@ -50,11 +50,11 @@ uint32_t adc_get_latest_value(void);
 calibration_result_t throttle_calibrate(calibration_progress_cb_t progress_cb);
 bool throttle_is_calibrated(void);
 void throttle_get_calibration_values(uint32_t *min_val, uint32_t *max_val);
-bool throttle_should_use_neutral(void);
 
 /** What the radio sends this sample. */
 typedef struct {
   uint8_t value; // oriented, curved, ramped, low-battery clamped
+  bool at_rest;  // lever in the deadband, never while held at neutral
   int32_t throttle_raw, brake_raw; // last ADC averages, -1 = read error
   bool low_battery;
 } throttle_cmd_t;

@@ -106,6 +106,7 @@ typedef struct {
   uint16_t mtu;
   esp_gattc_db_elem_t db[SPP_IDX_NB];
   uint32_t connect_ms; // Connection timestamp for the neutral hold period
+  bool released;       // Throttle seen at rest since connect or calibration
   int8_t rssi;
   bool rssi_valid;
   bool fw_seen;   // Receiver answered GB_CMD_GET_FW_VERSION
@@ -1116,12 +1117,15 @@ static void adc_send_task(void *pvParameters) {
                ESP_GATT_CHAR_PROP_BIT_WRITE))) {
           continue;
         }
-        // Hold neutral for the first NEUTRAL_HOLD_MS after this link connects,
-        // and while a receiver takes a firmware update.
-        uint8_t out_value =
-            (now_ms - link->connect_ms < NEUTRAL_HOLD_MS || rx_ota_active())
-                ? VESC_NEUTRAL_VALUE
-                : cmd.value;
+        /* Neutral for the first NEUTRAL_HOLD_MS after this link connects,
+         * while a receiver takes a firmware update, and until the throttle
+         * has been at rest once: a lever held while the board connects or
+         * calibration ends never launches it. */
+        link->released = link->released || cmd.at_rest;
+        uint8_t out_value = (now_ms - link->connect_ms < NEUTRAL_HOLD_MS ||
+                             !link->released || rx_ota_active())
+                                ? VESC_NEUTRAL_VALUE
+                                : cmd.value;
         data_buffer[0] = out_value;
         data_buffer[1] = 0;
         data_buffer[2] = aux_output_state ? 1 : 0;
@@ -1325,6 +1329,12 @@ void ble_set_dual_connection(bool enabled) {
 void ble_notify_throttle_sample(void) {
   if (adc_send_task_handle) {
     xTaskNotifyGive(adc_send_task_handle);
+  }
+}
+
+void ble_require_release(void) {
+  for (int i = 0; i < MAX_RECEIVER_LINKS; i++) {
+    links[i].released = false;
   }
 }
 

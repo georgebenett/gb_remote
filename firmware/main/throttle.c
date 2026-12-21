@@ -46,7 +46,7 @@ static settings_cal_t cal = {.throttle_max = ADC_INITIAL_MAX_VALUE,
 static portMUX_TYPE cal_lock = portMUX_INITIALIZER_UNLOCKED;
 static atomic_bool calibration_in_progress;
 static void load_calibration(void);
-static void update_command(void);
+static void update_command(bool held);
 static void adc_deinit(void);
 
 static settings_cal_t cal_snapshot(void) {
@@ -239,19 +239,22 @@ static void adc_task(void *pvParameters) {
     error_count = 0; // Reset error count on successful read
 
     settings_cal_t c = cal_snapshot();
+    bool held = calibration_in_progress || !c.done; // mid-calibration or none
+    if (held) {
+      ble_require_release(); // a lever held when this ends never launches
+    }
 #ifdef CONFIG_TARGET_DUAL_THROTTLE
     uint8_t mapped_value =
-        throttle_should_use_neutral()
-            ? VESC_NEUTRAL_VALUE
-            : throttle_map_ble_value(adc_raw, brake_raw, c.throttle_min,
-                                     c.throttle_max, c.brake_min, c.brake_max);
+        held ? VESC_NEUTRAL_VALUE
+             : throttle_map_ble_value(adc_raw, brake_raw, c.throttle_min,
+                                      c.throttle_max, c.brake_min, c.brake_max);
 #elif defined(CONFIG_TARGET_LITE)
     uint8_t mapped_value =
         throttle_map_single(adc_value, c.throttle_min, c.throttle_max);
 #endif
     // Update latest_adc_value so modules like snake can read current input
     latest_adc_value = mapped_value;
-    update_command();
+    update_command(held);
     ble_notify_throttle_sample(); // one sample in, one packet out
 
     if (!ble_is_connected()) {
@@ -473,23 +476,22 @@ calibration_result_t throttle_calibrate(calibration_progress_cb_t progress_cb) {
   bool calibration_passed = throttle_range_ok;
 #endif
 
-  if (calibration_passed) {
-    next.done = true;
-    if (settings_set_cal(&next) != ESP_OK) {
-      calibration_in_progress = false;
-      return CAL_FAIL_SAVE;
-    }
-    cal_publish(&next);
-    calibration_in_progress = false;
+  // A failed run leaves the throttle neutral until one passes. The last
+  // saved range stays in NVS, so a reboot brings it back.
+  next.done = calibration_passed;
+  if (next.done && settings_set_cal(&next) != ESP_OK) {
+    next.done = false;
+  }
+  cal_publish(&next);
+  calibration_in_progress = false;
+  if (next.done) {
     ESP_LOGI(TAG, "Calibration saved");
     return CAL_OK;
   }
-
-  // A failed attempt keeps whatever calibration was active.
-  calibration_in_progress = false;
-  ESP_LOGW(TAG, "Calibration failed - %s",
-           cal_snapshot().done ? "previous calibration active"
-                               : "no calibration");
+  ESP_LOGW(TAG, "Calibration failed - throttle held at neutral");
+  if (calibration_passed) {
+    return CAL_FAIL_SAVE;
+  }
 
   // Return specific failure reason (throttle checked first, then brake)
   if (!throttle_valid) {
@@ -528,10 +530,6 @@ void brake_get_calibration_values(uint32_t *min_val, uint32_t *max_val) {
     *max_val = c.brake_max;
 }
 #endif
-
-bool throttle_should_use_neutral(void) {
-  return calibration_in_progress || !cal_snapshot().done;
-}
 
 /* Counts per sample, averaged over the ramp; 0 = off (Rocket). ramp_value keeps
  * the slewed position between samples. */
@@ -575,11 +573,11 @@ void throttle_set_curve(int8_t acc, int8_t brake, uint8_t mode) {
            (int)acc, (int)brake);
 }
 
-static void update_command(void) {
+static void update_command(bool held) {
   static bool low_batt_logged = false;
   uint8_t v = adc_get_latest_value();
 #ifdef CONFIG_TARGET_LITE
-  if (throttle_should_use_neutral()) {
+  if (held) {
     v = VESC_NEUTRAL_VALUE;
   }
   /* Invert before the curve so the accel curve shapes the rider's accelerate
@@ -599,6 +597,7 @@ static void update_command(void) {
       throttle_apply_trim(
           throttle_apply_curve(v, curve_acc, curve_brake, curve_mode), 0),
       VESC_NEUTRAL_VALUE);
+  c.at_rest = !held && c.value == VESC_NEUTRAL_VALUE;
   // Last, so nothing after it can undo it: low battery keeps the brake only.
   if (c.low_battery) {
     c.value = throttle_brake_only(c.value, VESC_NEUTRAL_VALUE);
