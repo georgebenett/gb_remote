@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.0.14
+
+Bundles receiver v3.0.14.
+
+Safety
+- After a calibration or a new connection, the throttle stays neutral until the lever has been at rest once, so a lever still held never launches the board.
+- A failed calibration holds the throttle at neutral until one passes (was: the previous calibration stayed active). A reboot brings back the last saved one, and the "not calibrated" warning shows meanwhile.
+- Receiver: an announced power-off no longer trips the throttle-timeout failsafe or assist push.
+
+Fixes
+- Receiver: no longer reboots while it has a bonded remote that is not connected, or when that remote disconnects (since 3.0.9).
+
+Changes
+- Receiver: crashes are saved so the config tool can send them in.
+
 ## 3.0.13
 
 Bundles receiver v3.0.13.
