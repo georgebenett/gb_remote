@@ -1,7 +1,8 @@
 # GB Remote
 
 <div align="center">
-  <img src="https://github.com/georgebenett/gb_remote/blob/main/gb_remote_lineup.jpg" width="75%" alt="GB Controller">
+  <img src="gb_remote_dual.jpg" width="35%" alt="GB Remote Dual">
+  <img src="gb_remote_lite.jpg" width="35%" alt="GB Remote Lite">
 </div>
 
 A source-available hand controller for electric skateboards built with the ESP32-S3. This project provides a complete wireless control solution with real-time telemetry monitoring, featuring a custom BLE protocol that communicates with VESC motor controllers and JBD (Jiabaida)/Kaly BMS systems.
