@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.1.0
+
+Bundles receiver v3.1.0.
+
+Safety
+- Receiver: after a lost link the rider can brake harder than the automatic brake, and the board only drives again once the throttle has been released.
+- Receiver: a remote that switches off while the board rolls no longer leaves it coasting; the board brakes.
+- Receiver: a remote that connects right at power-on always gets the lost-link check.
+
+Fixes
+- A remote that went flat no longer switches itself off again after it has been charged.
+- The battery is still read correctly after the throttle sensor input recovers from an error.
+- The speed unit from the config tool reaches the screen only if it was saved.
+- Receiver: when the VESC goes silent the speed drops to zero instead of freezing, distance stops counting, and it recovers without a restart.
+- Receiver: BMS packs with one temperature sensor are read.
+- Receiver: the setup page says when pairing failed, and its Wi-Fi turns off if a remote connects while it starts.
+
 ## 3.0.14
 
 Bundles receiver v3.0.14.
