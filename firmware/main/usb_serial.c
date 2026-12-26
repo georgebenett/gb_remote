@@ -795,10 +795,8 @@ static void handle_cmd_set_speed_unit(const binary_packet_t *packet) {
   }
 
   hand_controller_config.speed_unit_mph = (unit == 1);
-  esp_err_t err = settings_set(&hand_controller_config);
-  ui_update_speed_unit(hand_controller_config.speed_unit_mph);
-
-  if (err == ESP_OK) {
+  if (settings_set(&hand_controller_config) == ESP_OK) {
+    ui_update_speed_unit(hand_controller_config.speed_unit_mph);
     usb_serial_send_ack(CMD_SET_SPEED_UNIT, ERR_OK);
   } else {
     usb_serial_send_ack(CMD_SET_SPEED_UNIT, ERR_SAVE_FAILED);

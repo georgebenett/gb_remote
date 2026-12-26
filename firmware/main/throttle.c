@@ -69,6 +69,38 @@ SemaphoreHandle_t adc_get_mutex(void) { return adc_mutex; }
 
 bool adc_is_initialized(void) { return adc_initialized; }
 
+/* Every channel this remote reads, so a re-open never forgets one. */
+static esp_err_t adc_open(void) {
+  init_config1.unit_id = ADC_UNIT_1;
+  init_config1.ulp_mode = ADC_ULP_MODE_DISABLE;
+  esp_err_t ret = adc_oneshot_new_unit(&init_config1, &adc1_handle);
+  if (ret != ESP_OK) {
+    adc1_handle = NULL;
+    ESP_LOGE(TAG, "ADC unit initialization failed");
+    return ret;
+  }
+
+  static const adc_channel_t channels[] = {
+      THROTTLE_PIN,
+#ifdef CONFIG_TARGET_DUAL_THROTTLE
+      BRAKE_PIN,
+#endif
+      BATTERY_VOLTAGE_PIN,
+  };
+  config.atten = ADC_ATTEN_DB_12;
+  config.bitwidth = ADC_BITWIDTH_12;
+  for (size_t i = 0; ret == ESP_OK && i < sizeof(channels) / sizeof(*channels);
+       i++) {
+    ret = adc_oneshot_config_channel(adc1_handle, channels[i], &config);
+  }
+  if (ret != ESP_OK) {
+    ESP_LOGE(TAG, "ADC channel configuration failed");
+    adc_oneshot_del_unit(adc1_handle); // or the next try finds it in use
+    adc1_handle = NULL;
+  }
+  return ret;
+}
+
 esp_err_t adc_init(void) {
   if (adc_initialized) {
     ESP_LOGI(TAG, "ADC already initialized");
@@ -86,30 +118,12 @@ esp_err_t adc_init(void) {
     }
   }
 
-  init_config1.unit_id = ADC_UNIT_1;
-  init_config1.ulp_mode = ADC_ULP_MODE_DISABLE;
-  ret = adc_oneshot_new_unit(&init_config1, &adc1_handle);
+  xSemaphoreTake(adc_mutex, portMAX_DELAY);
+  ret = adc_open();
+  xSemaphoreGive(adc_mutex);
   if (ret != ESP_OK) {
-    ESP_LOGE(TAG, "ADC unit initialization failed");
     return ret;
   }
-
-  config.atten = ADC_ATTEN_DB_12;
-  config.bitwidth = ADC_BITWIDTH_12;
-  ret = adc_oneshot_config_channel(adc1_handle, THROTTLE_PIN, &config);
-  if (ret != ESP_OK) {
-    ESP_LOGE(TAG, "ADC channel configuration failed");
-    return ret;
-  }
-
-#ifdef CONFIG_TARGET_DUAL_THROTTLE
-  // Configure brake channel (dual_throttle only)
-  ret = adc_oneshot_config_channel(adc1_handle, BRAKE_PIN, &config);
-  if (ret != ESP_OK) {
-    ESP_LOGE(TAG, "Brake ADC channel configuration failed");
-    return ret;
-  }
-#endif
 
   {
     settings_t cfg;
@@ -303,15 +317,13 @@ static void adc_deinit(void) {
     return;
   }
 
+  // The battery task reads the same unit; the lock outlives it.
+  xSemaphoreTake(adc_mutex, portMAX_DELAY);
   if (adc1_handle) {
     adc_oneshot_del_unit(adc1_handle);
     adc1_handle = NULL;
   }
-
-  if (adc_mutex) {
-    vSemaphoreDelete(adc_mutex);
-    adc_mutex = NULL;
-  }
+  xSemaphoreGive(adc_mutex);
 
   adc_initialized = false;
 }

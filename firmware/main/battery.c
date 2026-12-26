@@ -111,18 +111,6 @@ esp_err_t adc_battery_init(void) {
     return ESP_FAIL;
   }
 
-  adc_oneshot_unit_handle_t adc1_handle = adc_get_handle();
-
-  adc_oneshot_chan_cfg_t battery_config = {.atten = ADC_ATTEN_DB_12,
-                                           .bitwidth = ADC_BITWIDTH_12};
-
-  esp_err_t ret = adc_oneshot_config_channel(adc1_handle, BATTERY_VOLTAGE_PIN,
-                                             &battery_config);
-  if (ret != ESP_OK) {
-    ESP_LOGE(TAG, "Battery ADC channel configuration failed");
-    return ret;
-  }
-
   adc_cali_curve_fitting_config_t cali_cfg = {
       .unit_id = ADC_UNIT_1,
       .chan = BATTERY_VOLTAGE_PIN,
@@ -152,7 +140,6 @@ int32_t adc_read_battery_voltage(uint8_t channel) {
     return -1;
   }
 
-  adc_oneshot_unit_handle_t adc1_handle = adc_get_handle();
   SemaphoreHandle_t adc_mutex = adc_get_mutex();
 
   // Take multiple readings with outlier rejection
@@ -165,7 +152,9 @@ int32_t adc_read_battery_voltage(uint8_t channel) {
   for (int i = 0; i < NUM_SAMPLES; i++) {
     int adc_raw = 0;
     if (adc_mutex && xSemaphoreTake(adc_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
-      esp_err_t ret = adc_oneshot_read(adc1_handle, channel, &adc_raw);
+      adc_oneshot_unit_handle_t unit = adc_get_handle();
+      esp_err_t ret =
+          unit ? adc_oneshot_read(unit, channel, &adc_raw) : ESP_FAIL;
       xSemaphoreGive(adc_mutex);
       if (ret == ESP_OK && adc_raw >= 0 && adc_raw <= 4095) {
         samples[valid_samples] = adc_raw;
@@ -324,9 +313,16 @@ static void battery_monitoring_task(void *pvParameters) {
                    voltage, BATTERY_LOW_VOLTAGE_THRESHOLD);
           critical = true;
         }
-      } else if (low_voltage_count > 0 && !critical) {
-        ESP_LOGI(TAG, "Battery voltage recovered: %.2fV", voltage);
+      } else {
         low_voltage_count = 0;
+        // Only a charger clears it: off load a flat cell springs back by
+        // itself.
+        if (critical && battery_is_charging() &&
+            voltage >=
+                BATTERY_LOW_VOLTAGE_THRESHOLD + BATTERY_LOW_VOLTAGE_RECOVERY) {
+          ESP_LOGI(TAG, "Battery charged past critical: %.2fV", voltage);
+          critical = false;
+        }
       }
     } else {
       ESP_LOGW(TAG, "Invalid battery reading");
@@ -371,3 +367,7 @@ bool battery_is_low_voltage(void) {
 }
 
 bool battery_is_critical(void) { return critical; }
+
+bool battery_is_charging(void) {
+  return gpio_get_level(BATTERY_IS_CHARGING_GPIO) == 0; // active low
+}

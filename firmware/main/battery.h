@@ -18,6 +18,7 @@
 #define ADC_REFERENCE_VOLTAGE 3.3f
 #define ADC_RESOLUTION 4095
 #define BATTERY_LOW_VOLTAGE_THRESHOLD 2.95f
+#define BATTERY_LOW_VOLTAGE_RECOVERY 0.10f // above it to count as charged
 #define BATTERY_VOLTAGE_SAMPLES 10
 
 // Timing constants
@@ -47,6 +48,7 @@ int battery_pack_percentage(float pack_voltage, uint8_t cells,
 bool battery_is_low_voltage(void);
 /** Confirmed low over several readings: the remote must power off. */
 bool battery_is_critical(void);
+bool battery_is_charging(void);
 
 // Battery ADC functions (internal use)
 esp_err_t adc_battery_init(void);

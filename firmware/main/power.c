@@ -445,7 +445,7 @@ void power_check_charging_screen_usb(void) {
 }
 
 void power_check_battery(void) {
-  if (!battery_is_critical()) {
+  if (!battery_is_critical() || battery_is_charging()) {
     return;
   }
   ESP_LOGW(TAG, "Battery critical - powering off");

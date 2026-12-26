@@ -2,14 +2,12 @@
 #include "battery.h"
 #include "ble.h"
 #include "button.h"
-#include "driver/gpio.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_timer.h"
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
-#include "hw_config.h"
 #include "lcd.h"
 #include "power.h"
 #include "settings.h"
@@ -602,8 +600,7 @@ void ui_update_battery_percentage(int percentage) {
   if (home_ui.remote_battery_text == NULL)
     return;
 
-  int gpio_level = gpio_get_level(BATTERY_IS_CHARGING_GPIO);
-  bool is_charging = (gpio_level == 0); // Inverted: LOW means charging
+  bool is_charging = battery_is_charging();
 
   ui_cmd_t cmd = {
       .type = UI_CMD_UPDATE_BATTERY_PERCENTAGE,
