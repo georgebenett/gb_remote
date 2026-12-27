@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.1
+
+Bundles receiver v3.1.0, unchanged.
+
+Fixes
+- The screen could freeze during a ride, rarely, until the remote was restarted. The levers run apart from the screen.
+
 ## 3.1.0
 
 Bundles receiver v3.1.0.

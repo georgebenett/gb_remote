@@ -52,7 +52,11 @@ void lcd_init(void) {
                              .miso_io_num = -1,
                              .quadwp_io_num = -1,
                              .quadhd_io_num = -1,
-                             .max_transfer_sz = LVGL_BUFFER_BYTES};
+                             .max_transfer_sz = LVGL_BUFFER_BYTES,
+                             /* The LVGL task's core: from the other one, IDF up
+                              * to 5.5.4 can lose the wake-up when a transfer
+                              * ends, and the screen freezes. */
+                             .isr_cpu_id = ESP_INTR_CPU_AFFINITY_1};
   ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &buscfg, SPI_DMA_CH_AUTO));
 
   esp_lcd_panel_io_spi_config_t io_config = {
