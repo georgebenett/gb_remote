@@ -29,44 +29,46 @@ void create_screen_charging_screen() {
     {
         lv_obj_t *parent_obj = obj;
         {
+            // charging_logo
+            lv_obj_t *obj = lv_image_create(parent_obj);
+            objects.charging_logo = obj;
+            lv_obj_set_pos(obj, 50, 58);
+            lv_obj_set_size(obj, 140, 112);
+        }
+        {
             // charging_screen_percentage
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.charging_screen_percentage = obj;
-            lv_obj_set_pos(obj, 0, 63);
+            lv_obj_set_pos(obj, -11, 192);
+            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+            lv_obj_set_style_text_color(obj, lv_color_hex(0xffffffff), LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, &ui_font_bebas96, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_align(obj, LV_ALIGN_TOP_MID, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_label_set_text(obj, "0");
+        }
+        {
+            // charging_percent_sign
+            lv_obj_t *obj = lv_label_create(parent_obj);
+            objects.charging_percent_sign = obj;
+            lv_obj_set_pos(obj, 154, 204);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
             lv_obj_set_style_text_color(obj, lv_color_hex(0xffffffff), LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_text_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_text_font(obj, &ui_font_satoshi20, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_label_set_text(obj, "0%");
+            lv_label_set_text(obj, "%");
         }
         {
-            // charging_arc
-            lv_obj_t *obj = lv_arc_create(parent_obj);
-            objects.charging_arc = obj;
-            lv_obj_set_pos(obj, 45, 85);
-            lv_obj_set_size(obj, 150, 150);
-            lv_arc_set_value(obj, 30);
-            lv_arc_set_bg_start_angle(obj, 250);
-            lv_arc_set_bg_end_angle(obj, 150);
-            lv_arc_set_rotation(obj, 250);
-            lv_obj_clear_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_GESTURE_BUBBLE|LV_OBJ_FLAG_PRESS_LOCK|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW|LV_OBJ_FLAG_SNAPPABLE);
-            lv_obj_set_style_arc_color(obj, lv_color_hex(0xfff56300), LV_PART_INDICATOR | LV_STATE_DEFAULT);
-            lv_obj_set_style_arc_width(obj, 7, LV_PART_INDICATOR | LV_STATE_DEFAULT);
-            lv_obj_set_style_arc_rounded(obj, true, LV_PART_INDICATOR | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 0, LV_PART_KNOB | LV_STATE_DEFAULT);
-            lv_obj_set_style_arc_color(obj, lv_color_hex(0xff303030), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_arc_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_arc_width(obj, 7, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    lv_obj_set_pos(obj, 39, 39);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_image_set_src(obj, &img_charging);
-                }
-            }
+            // charging_note
+            lv_obj_t *obj = lv_label_create(parent_obj);
+            objects.charging_note = obj;
+            lv_obj_set_pos(obj, 0, 282);
+            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+            lv_obj_set_style_text_color(obj, lv_color_hex(0xff9a9a9a), LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, &ui_font_satoshi16, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_align(obj, LV_ALIGN_TOP_MID, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_label_set_text(obj, "Charging");
         }
     }
     

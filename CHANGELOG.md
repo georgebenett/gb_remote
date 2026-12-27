@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.2
+
+Bundles receiver v3.1.0, unchanged.
+
+Changes
+- New charging screen: the logo fills up with the battery, with a light running through it while it charges. It says when the remote is fully charged.
+
+Fixes
+- A remote that had charged for more than 5 minutes no longer switches itself off right after the config tool starts it.
+
 ## 3.1.1
 
 Bundles receiver v3.1.0, unchanged.

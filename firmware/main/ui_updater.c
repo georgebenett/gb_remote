@@ -2,7 +2,9 @@
 #include "battery.h"
 #include "ble.h"
 #include "button.h"
+#include "charging_logo.h"
 #include "esp_err.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_timer.h"
@@ -268,7 +270,6 @@ static void set_arc_indicator_color_for_pct(lv_obj_t *arc, int pct) {
  * in the gauge's user_data. The signal icon is a gauge too, stepping through
  * its bar images. */
 #define GAUGE_EASE_MS 1200
-#define CHARGING_SWEEP_DELAY_MS 1300 // after the backlight has faded up
 
 static const void *const signal_imgs[] = {
     &img_no_connection, &img_connection_0, &img_33_connection,
@@ -306,9 +307,7 @@ static void arc_set_fine(lv_obj_t *arc, int32_t fine) {
 
 static void arc_show_fine(lv_obj_t *arc, int32_t fine) {
   arc_set_fine(arc, fine);
-  if (arc != objects.charging_arc) { // charging keeps its orange
-    set_arc_indicator_color_for_pct(arc, fine / GAUGE_FINE);
-  }
+  set_arc_indicator_color_for_pct(arc, fine / GAUGE_FINE);
 }
 
 static void gauge_show(lv_obj_t *gauge, int32_t v) {
@@ -335,11 +334,10 @@ void ui_ease_curve(lv_anim_t *a) {
                             LV_BEZIER_VAL_FLOAT(0.68), LV_BEZIER_VAL_MAX);
 }
 
-static void gauge_anim_from(lv_obj_t *gauge, int32_t from, uint32_t delay_ms) {
+static void gauge_anim_from(lv_obj_t *gauge, int32_t from) {
   lv_anim_t a;
   lv_anim_init(&a);
   lv_anim_set_var(&a, gauge);
-  lv_anim_set_delay(&a, delay_ms);
   lv_anim_set_duration(&a, GAUGE_EASE_MS);
   ui_ease_curve(&a);
   lv_anim_set_custom_exec_cb(&a, gauge_settle_cb);
@@ -347,10 +345,6 @@ static void gauge_anim_from(lv_obj_t *gauge, int32_t from, uint32_t delay_ms) {
                      (intptr_t)lv_obj_get_user_data(gauge) * GAUGE_FINE);
   lv_anim_set_completed_cb(&a, gauge_settle_done);
   lv_anim_start(&a);
-}
-
-static void gauge_anim(lv_obj_t *gauge, uint32_t delay_ms) {
-  gauge_anim_from(gauge, 0, delay_ms);
 }
 
 /** Show a reading, or retarget the sweep already running. Caller holds
@@ -364,13 +358,13 @@ static void gauge_set(lv_obj_t *gauge, int value) {
       // Restart from where the sweep is, toward the new reading.
       int32_t from = lv_arc_get_value(gauge);
       lv_anim_custom_delete(a, gauge_settle_cb);
-      gauge_anim_from(gauge, from, 0);
+      gauge_anim_from(gauge, from);
     }
     return; // the shutdown fill owns the remote arc meanwhile
   }
   // A board's first reading sweeps up from empty, like at boot.
   if (value > 0 && is_skate_arc(gauge) && lv_arc_get_value(gauge) == 0) {
-    gauge_anim(gauge, 0);
+    gauge_anim_from(gauge, 0);
   } else {
     gauge_show(gauge, value);
   }
@@ -461,16 +455,80 @@ static void home_gauge_sweep(void) {
   }
   for (int i = 0; i < 1 + home_ui.receiver_count; i++) {
     if (arcs[i] != NULL) {
-      gauge_anim(arcs[i], 0); // to the target gauge_set left in user_data
+      gauge_anim_from(arcs[i], 0); // to the target gauge_set left in user_data
     }
   }
 }
 
-void ui_charging_arc_sweep(void) {
-  if (objects.charging_arc != NULL) {
-    lv_obj_set_user_data(objects.charging_arc, (void *)(intptr_t)remote_pct);
-    gauge_anim(objects.charging_arc, CHARGING_SWEEP_DELAY_MS);
+#define CHARGING_FRAME_MS 33
+#define CHARGING_GLOW_MS 2000 // one run of the light through the logo
+#define CHARGED_PCT 90 // a full cell can settle this low once the charger stops
+
+static float charging_level; // what the logo shows, easing toward the charge
+
+static int charging_pct(void) {
+  return !remote_charging && remote_pct >= CHARGED_PCT ? 100 : remote_pct;
+}
+
+static void charging_logo_draw(void) {
+  static lv_draw_buf_t img;
+  static uint16_t *px;
+  const uint32_t stride = CHARGING_LOGO_W * 2;
+  if (px == NULL) {
+    px = heap_caps_malloc(stride * CHARGING_LOGO_H, MALLOC_CAP_SPIRAM);
+    if (px == NULL) {
+      return;
+    }
+    lv_draw_buf_init(&img, CHARGING_LOGO_W, CHARGING_LOGO_H,
+                     LV_COLOR_FORMAT_RGB565, stride, px,
+                     stride * CHARGING_LOGO_H);
+    lv_image_set_src(objects.charging_logo, &img);
   }
+  charging_logo_render(px, charging_level,
+                       remote_charging ? lv_tick_get() % CHARGING_GLOW_MS /
+                                             (float)CHARGING_GLOW_MS
+                                       : -1);
+  lv_obj_invalidate(objects.charging_logo);
+}
+
+static void charging_timer_cb(lv_timer_t *timer) {
+  if (lv_screen_active() != objects.charging_screen) {
+    lv_timer_pause(timer);
+    return;
+  }
+  if (lcd_get_backlight() == 0) {
+    return; // nobody sees it
+  }
+  charging_level += (charging_pct() / 100.0f - charging_level) * 0.06f;
+  charging_logo_draw();
+}
+
+static void charging_update(void) {
+  lv_label_set_text_fmt(objects.charging_screen_percentage, "%d",
+                        charging_pct());
+  lv_obj_align_to(objects.charging_percent_sign,
+                  objects.charging_screen_percentage, LV_ALIGN_OUT_RIGHT_TOP, 4,
+                  12);
+  lv_label_set_text(objects.charging_note, remote_charging ? "Charging"
+                                           : charging_pct() == 100
+                                               ? "Fully charged"
+                                               : "Not charging");
+}
+
+void ui_charging_start(void) {
+  static lv_timer_t *timer;
+  int pct = battery_get_percentage();
+  if (remote_pct == 0 && pct > 0) { // just plugged in: no update has come yet
+    remote_pct = pct;
+    remote_charging = battery_is_charging();
+  }
+  charging_update();
+  charging_level = 0; // fills up once the screen is lit
+  charging_logo_draw();
+  if (timer == NULL) {
+    timer = lv_timer_create(charging_timer_cb, CHARGING_FRAME_MS, NULL);
+  }
+  lv_timer_resume(timer);
 }
 
 /* Draws one column's distance in the active unit. Caller holds lvgl_mutex. */
@@ -840,14 +898,8 @@ static void ui_cmd_timer_cb(lv_timer_t *t) {
       if (on_home && !shutdown_progress) {
         render_remote_battery();
       }
-      if (get_current_screen() == objects.charging_screen &&
-          objects.charging_screen_percentage != NULL) {
-        snprintf(str_buf, sizeof(str_buf), "%d%% charged",
-                 cmd.data.battery.percentage);
-        label_set(objects.charging_screen_percentage, str_buf);
-        if (objects.charging_arc != NULL) {
-          gauge_set(objects.charging_arc, remote_pct);
-        }
+      if (get_current_screen() == objects.charging_screen) {
+        charging_update();
       }
       break;
 

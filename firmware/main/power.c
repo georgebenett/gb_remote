@@ -70,7 +70,7 @@ static void show_charging_screen_timer_cb(lv_timer_t *timer) {
   (void)timer;
   lv_screen_load(objects.charging_screen);
   lv_obj_invalidate(objects.charging_screen);
-  ui_charging_arc_sweep();
+  ui_charging_start();
   lv_timer_t *t = lv_timer_create(charging_screen_fade_up_timer_cb, 300, NULL);
   lv_timer_set_repeat_count(t, 1);
   entering_power_off_mode = false;
@@ -323,7 +323,7 @@ void power_run_charging_mode(void) {
   if (take_lvgl_mutex()) {
     lv_screen_load(objects.charging_screen);
     lv_obj_invalidate(objects.charging_screen);
-    ui_charging_arc_sweep();
+    ui_charging_start();
     give_lvgl_mutex();
   }
   vTaskDelay(pdMS_TO_TICKS(800));
@@ -355,7 +355,10 @@ void power_run_charging_mode(void) {
   }
 }
 
-void power_request_full_boot(void) { charging_mode_usb_boot_requested = true; }
+void power_request_full_boot(void) {
+  power_reset_inactivity_timer(); // it may have charged for hours
+  charging_mode_usb_boot_requested = true;
+}
 
 /* --------------------------------------------------------------------------
  * Power hold and button callback

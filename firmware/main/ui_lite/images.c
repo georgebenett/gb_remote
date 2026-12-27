@@ -1,6 +1,6 @@
 #include "images.h"
 
-const ext_img_desc_t images[17] = {
+const ext_img_desc_t images[16] = {
     { "splash", &img_splash },
     { "battery", &img_battery },
     { "battery charging", &img_battery_charging },
@@ -15,7 +15,6 @@ const ext_img_desc_t images[17] = {
     { "skateboard_icon_connected", &img_skateboard_icon_connected },
     { "remote_icon", &img_remote_icon },
     { "skateboard_no_connection", &img_skateboard_no_connection },
-    { "charging", &img_charging },
     { "power", &img_power },
     { "no_connection", &img_no_connection },
 };

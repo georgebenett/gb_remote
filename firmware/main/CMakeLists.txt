@@ -35,6 +35,7 @@ idf_component_register(
         "battery.c"
         "ble.c"
         "button.c"
+        "charging_logo.c"
         "lcd.c"
         "main.c"
         "power.c"

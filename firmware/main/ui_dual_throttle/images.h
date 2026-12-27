@@ -21,7 +21,6 @@ extern const lv_img_dsc_t img_power_lock;
 extern const lv_img_dsc_t img_skateboard_icon_connected;
 extern const lv_img_dsc_t img_remote_icon;
 extern const lv_img_dsc_t img_skateboard_no_connection;
-extern const lv_img_dsc_t img_charging;
 extern const lv_img_dsc_t img_power;
 extern const lv_img_dsc_t img_no_connection;
 
@@ -33,7 +32,7 @@ typedef struct _ext_img_desc_t {
 } ext_img_desc_t;
 #endif
 
-extern const ext_img_desc_t images[17];
+extern const ext_img_desc_t images[16];
 
 
 #ifdef __cplusplus

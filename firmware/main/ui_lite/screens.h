@@ -14,8 +14,10 @@ typedef struct _objects_t {
     lv_obj_t *low_battery_screen;
     lv_obj_t *home_screen_dual;
     lv_obj_t *fw_update_screen;
+    lv_obj_t *charging_logo;
     lv_obj_t *charging_screen_percentage;
-    lv_obj_t *charging_arc;
+    lv_obj_t *charging_percent_sign;
+    lv_obj_t *charging_note;
     lv_obj_t *mac_addr_text;
     lv_obj_t *firmware_text;
     lv_obj_t *mac;

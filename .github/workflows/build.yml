@@ -41,6 +41,7 @@ jobs:
         run: |
           cc -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -o t main/throttle_math.c test/test_throttle_math.c -lm && ./t
           cc -Wall -Wextra -Werror -fsanitize=address,undefined -Itest/stubs -o s main/settings_rules.c test/test_settings.c && ./s
+          cc -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -o c main/charging_logo.c test/test_charging_logo.c -lm && ./c
 
   format:
     runs-on: ubuntu-latest

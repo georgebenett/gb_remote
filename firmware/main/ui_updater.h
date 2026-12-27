@@ -85,9 +85,9 @@ void ui_set_shutdown_progress(int32_t progress); // 0..SHUTDOWN_PROGRESS_MAX
 lv_obj_t *ui_get_remote_arc(void);
 /** The UI's ease: a quick start that settles slowly (cubic bezier). */
 void ui_ease_curve(lv_anim_t *a);
-/** Sweep the charging arc up to the battery reading once the backlight is
- *  up. Caller holds the LVGL mutex. */
-void ui_charging_arc_sweep(void);
+/** Fill the charging screen's logo up to the battery reading. Caller holds the
+ *  LVGL mutex. */
+void ui_charging_start(void);
 
 // Splash screen
 /** True while the splash is up and will move on to home by itself. */
