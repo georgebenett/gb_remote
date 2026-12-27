@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+Fixes
+- The config tool can start a remote that was switched off while plugged in. Before, only the button could.
+
 ## 3.1.2
 
 Bundles receiver v3.1.0, unchanged.

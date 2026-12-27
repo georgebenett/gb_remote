@@ -26,6 +26,7 @@ void app_main(void) {
   for (;;) {
     power_check_battery();
     power_check_charging_screen_usb();
+    power_check_charging_screen_boot();
     /* Inactivity only considers BLE when in full mode; on charging screen BLE
      * is off. */
     power_check_inactivity(power_get_mode() == POWER_MODE_FULL &&

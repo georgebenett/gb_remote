@@ -347,6 +347,7 @@ void power_run_charging_mode(void) {
     }
 
     if (charging_mode_usb_boot_requested) {
+      charging_mode_usb_boot_requested = false;
       current_mode = POWER_MODE_FULL;
       ESP_LOGI(TAG,
                "Charging mode: USB boot requested - proceeding to full boot");
@@ -445,6 +446,18 @@ void power_check_charging_screen_usb(void) {
   lcd_fade_backlight(0, LCD_BACKLIGHT_FADE_DURATION_MS, true);
   power_enter_sleep();
   /* never returns */
+}
+
+/* Full mode: a USB boot request on the charging screen → back to home. */
+void power_check_charging_screen_boot(void) {
+  if (!charging_mode_usb_boot_requested || !charging_screen_shown()) {
+    return;
+  }
+  charging_mode_usb_boot_requested = false;
+  current_mode = POWER_MODE_FULL;
+  xSemaphoreTake(get_lvgl_mutex_handle(), portMAX_DELAY);
+  ui_show_splash_then_home();
+  give_lvgl_mutex();
 }
 
 void power_check_battery(void) {

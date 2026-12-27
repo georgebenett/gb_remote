@@ -47,6 +47,9 @@ void power_check_battery(void);
 /** When in full mode with charging screen visible, USB disconnect → sleep. */
 void power_check_charging_screen_usb(void);
 
+/** When in full mode with charging screen visible, USB boot request → home. */
+void power_check_charging_screen_boot(void);
+
 void power_shutdown(void);
 
 /** Signal charging mode loop to exit and proceed to full boot (e.g. from USB
